@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お試しページ</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background-color: #111111;
+      color: #ffffff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+    }
+
+    button {
+      padding: 14px 28px;
+      font-size: 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      background-color: #4caf50;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #45a049;
+    }
+
+    #message {
+      font-size: 24px;
+      min-height: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <button id="click-btn">ここをクリック</button>
+  <p id="message"></p>
+
+  <script>
+    const btn = document.getElementById("click-btn");
+    const msg = document.getElementById("message");
+
+    btn.addEventListener("click", () => {
+      msg.textContent = "俺はそうろうだよ。仲よくしよう";
+    });
+  </script>
+</body>
+</html>
