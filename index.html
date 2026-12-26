@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic Genesis - 星空放置ゲーム</title>
+  <style>
+    :root {
+      --bg-abyss: #02040d;
+      --panel-glass: rgba(8, 15, 38, 0.64);
+      --border-nebula: rgba(110, 168, 255, 0.24);
+      --border-bright: rgba(165, 205, 255, 0.62);
+      --border-violet: rgba(196, 136, 255, 0.58);
+      --text-main: #f4f8ff;
+      --text-sub: #a8bde2;
+      --accent-cyan: #7dd3fc;
+      --accent-blue: #60a5fa;
+      --accent-violet: #c084fc;
+      --accent-rose: #f0abfc;
+      --accent-gold: #fde047;
+      --accent-green: #5eead4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-abyss);
+      overflow-x: hidden;
+    }
+
+    .cosmos-3d-stage {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      perspective: 900px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 85% 65% at 74% 22%, rgba(139, 92, 246, 0.24), rgba(30, 58, 138, 0.14) 52%, transparent 78%),
+        radial-gradient(ellipse 90% 72% at 48% 52%, rgba(23, 37, 84, 0.56), rgba(4, 9, 24, 0.9) 76%, #02040d 100%);
+    }
+
+    .parallax-layer {
+      position: absolute;
+      inset: -8%;
+      width: 116%;
+      height: 116%;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .parallax-layer canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    body[data-stage="1"] #layer-nebula {
+      filter: hue-rotate(8deg) saturate(1.12);
+    }
+    body[data-stage="2"] #layer-nebula {
+      filter: hue-rotate(16deg) saturate(1.22) brightness(1.06);
+    }
+    body[data-stage="3"] #layer-nebula {
+      filter: hue-rotate(24deg) saturate(1.3) brightness(1.12);
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: rgba(4, 9, 24, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-nebula);
+      box-shadow: 0 6px 28px rgba(1, 3, 12, 0.65);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: 0.06em;
+      background: linear-gradient(95deg, #ffffff 0%, #bae6fd 48%, #f0abfc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 12px rgba(125, 211, 252, 0.35));
+    }
+
+    .prestige-pill {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-gold);
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(253, 224, 71, 0.36);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.12);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-nebula);
+      background: rgba(10, 19, 48, 0.62);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--border-bright);
+      box-shadow: 0 0 14px rgba(125, 211, 252, 0.25);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.88), rgba(147, 51, 234, 0.88));
+      border-color: rgba(240, 171, 252, 0.68);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.42);
+    }
+
+    .tab-panel {
+      display: none;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .cc-layout {
+      display: grid;
+      grid-template-columns: 292px 1fr 264px;
+      min-height: calc(100vh - 52px);
+    }
+
+    @media (max-width: 960px) {
+      .cc-layout {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+    }
+
+    .left-col {
+      background: linear-gradient(180deg, rgba(7, 14, 38, 0.56), rgba(4, 9, 24, 0.72));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-right: 1px solid var(--border-nebula);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .left-col {
+        border-right: none;
+        border-bottom: 1px solid var(--border-nebula);
+      }
+    }
+
+    .currency-box {
+      width: 100%;
+      background: radial-gradient(circle at 50% 0%, rgba(125, 211, 252, 0.16), rgba(5, 10, 26, 0.68) 76%);
+      border: 1px solid var(--border-nebula);
+      border-radius: 12px;
+      padding: 11px 10px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 24px rgba(1, 4, 15, 0.45);
+    }
+
+    .currency-name {
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      color: var(--text-sub);
+    }
+
+    .currency-num {
+      font-size: 27px;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      margin: 2px 0;
+      text-shadow: 0 0 20px rgba(125, 211, 252, 0.5);
+    }
+
+    .sps-sub {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-green);
+      font-weight: bold;
+      text-shadow: 0 0 10px rgba(94, 234, 212, 0.25);
+    }
+
+    .stage-badge {
+      font-size: 12px;
+      color: var(--accent-gold);
+      font-weight: bold;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(192, 132, 252, 0.22));
+      border: 1px solid rgba(240, 171, 252, 0.42);
+      padding: 5px 12px;
+      border-radius: 999px;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.2);
+    }
+
+    .click-stage {
+      position: relative;
+      width: 248px;
+      height: 248px;
+      padding: 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #solar-stage-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .core-btn {
+      position: relative;
+      z-index: 2;
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      border: 2px solid rgba(240, 249, 255, 0.85);
+      background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.92) 0%, rgba(125, 211, 252, 0.45) 38%, rgba(76, 29, 149, 0.52) 76%, rgba(15, 23, 42, 0.72) 100%);
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      line-height: 1.45;
+      cursor: pointer;
+      box-shadow:
+        0 0 24px rgba(125, 211, 252, 0.55),
+        0 0 48px rgba(168, 85, 247, 0.28),
+        inset 0 0 18px rgba(255, 255, 255, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.2s ease, background 0.4s ease, border-color 0.4s ease;
+      text-shadow: 0 2px 8px rgba(2, 6, 23, 0.92);
+    }
+
+    body[data-stage="1"] .core-btn {
+      background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0%, rgba(147, 197, 253, 0.55) 42%, rgba(109, 40, 217, 0.62) 78%, rgba(23, 37, 84, 0.78) 100%);
+    }
+
+    body[data-stage="2"] .core-btn {
+      border-color: rgba(254, 240, 138, 0.92);
+      background:
+        radial-gradient(circle at 32% 26%, #ffffff 0%, #fde047 28%, #fb923c 64%, #9a3412 92%);
+      box-shadow:
+        0 0 32px rgba(251, 146, 60, 0.72),
+        0 0 60px rgba(253, 224, 71, 0.35),
+        inset 0 0 22px rgba(255, 255, 255, 0.55);
+    }
+
+    body[data-stage="3"] .core-btn {
+      border-color: rgba(255, 255, 255, 0.98);
+      background:
+        radial-gradient(circle at 34% 28%, #ffffff 0%, #fef08a 24%, #f59e0b 58%, #dc2626 86%, #7f1d1d 100%);
+      box-shadow:
+        0 0 38px rgba(253, 224, 71, 0.92),
+        0 0 76px rgba(245, 158, 11, 0.52),
+        inset 0 0 26px rgba(255, 255, 255, 0.75);
+    }
+
+    .core-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .core-btn:active {
+      transform: scale(0.93);
+    }
+
+    .float-gain {
+      position: fixed;
+      pointer-events: none;
+      font-size: 15px;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+      color: #fef9c3;
+      text-shadow: 0 0 12px rgba(125, 211, 252, 0.95), 0 2px 6px rgba(0, 0, 0, 0.95);
+      animation: floatUp 0.72s ease-out forwards;
+      z-index: 25;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -44px); }
+    }
+
+    .click-power-text {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-sub);
+    }
+
+    .center-col {
+      padding: 14px 16px 32px;
+    }
+
+    .section-box {
+      background: var(--panel-glass);
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      border: 1px solid var(--border-nebula);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 13px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(1, 4, 15, 0.45);
+    }
+
+    .section-head {
+      margin: 0 0 10px;
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      color: #e0f2fe;
+      border-bottom: 1px solid rgba(148, 187, 255, 0.18);
+      padding-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-head-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .section-head-title::before {
+      content: "✦";
+      color: var(--accent-rose);
+      font-size: 12px;
+      filter: drop-shadow(0 0 6px rgba(240, 171, 252, 0.6));
+    }
+
+    .buy-mode-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(6, 12, 30, 0.72);
+      border: 1px solid var(--border-nebula);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .buy-mode-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .buy-mode-btn:hover {
+      color: #ffffff;
+    }
+
+    .buy-mode-btn.active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(147, 51, 234, 0.92));
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.36);
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 9px;
+    }
+
+    .item-card {
+      background: linear-gradient(155deg, rgba(16, 29, 72, 0.68), rgba(7, 13, 34, 0.78));
+      border: 1px solid var(--border-nebula);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .item-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-bright);
+      background: linear-gradient(155deg, rgba(25, 44, 102, 0.82), rgba(10, 18, 46, 0.88));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 22px rgba(96, 165, 250, 0.22);
+    }
+
+    .item-card.affordable:not(.locked) {
+      border-color: rgba(125, 211, 252, 0.52);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 16px rgba(96, 165, 250, 0.16);
+    }
+
+    .item-card.locked {
+      opacity: 0.4;
+      filter: saturate(0.45);
+    }
+
+    .item-title {
+      font-size: 13px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lv-tag {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-gold);
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(253, 224, 71, 0.26);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-cyan);
+    }
+
+    .item-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .buy-btn {
+      width: 100%;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(165, 205, 255, 0.36);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(126, 34, 206, 0.9));
+      color: #fff;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      cursor: pointer;
+      transition: filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .buy-btn:hover:not(:disabled) {
+      filter: brightness(1.14);
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.48);
+    }
+
+    .buy-btn:disabled {
+      background: rgba(18, 28, 58, 0.68);
+      border-color: rgba(100, 116, 139, 0.2);
+      color: #6b7ea4;
+      cursor: not-allowed;
+    }
+
+    .hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      max-width: 288px;
+      background: rgba(6, 12, 32, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-violet);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 32px rgba(1, 4, 15, 0.85), 0 0 20px rgba(168, 85, 247, 0.26);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 40;
+    }
+
+    .hover-tooltip.show {
+      opacity: 1;
+    }
+
+    .tip-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .tip-effect {
+      font-size: 12px;
+      color: #f8fafc;
+      line-height: 1.48;
+      margin-bottom: 6px;
+    }
+
+    .tip-sub {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-sub);
+      line-height: 1.5;
+      border-top: 1px solid rgba(148, 187, 255, 0.16);
+      padding-top: 6px;
+    }
+
+    .right-col {
+      background: linear-gradient(180deg, rgba(7, 14, 36, 0.56), rgba(4, 9, 22, 0.72));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-left: 1px solid var(--border-nebula);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .right-col {
+        border-left: none;
+        border-top: 1px solid var(--border-nebula);
+      }
+    }
+
+    .mini-panel {
+      background: var(--panel-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-nebula);
+      border-radius: 11px;
+      padding: 11px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .mini-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--accent-cyan);
+      margin: 0 0 7px;
+      letter-spacing: 0.04em;
+    }
+
+    .mini-stat {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: #dbeafe;
+      line-height: 1.65;
+    }
+
+    .quick-prestige-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(240, 171, 252, 0.36);
+      background: linear-gradient(135deg, #db2777, #7c3aed);
+      color: #fff;
+      font-weight: bold;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .quick-prestige-btn:disabled {
+      background: rgba(18, 28, 58, 0.68);
+      border-color: rgba(100, 116, 139, 0.2);
+      color: #6b7ea4;
+      cursor: not-allowed;
+    }
+
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .log-list li {
+      background: rgba(10, 18, 46, 0.62);
+      border-left: 2px solid var(--accent-violet);
+      padding: 5px 8px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .sub-wrap {
+      max-width: 900px;
+      margin: 18px auto 36px;
+      padding: 0 14px;
+    }
+
+    .prestige-btn {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      font-size: 14px;
+      padding: 10px 16px;
+    }
+
+    .bigbang-btn {
+      background: linear-gradient(135deg, #fde047, #fb923c, #e879f9);
+      color: #090d1e;
+      font-size: 14px;
+      padding: 10px 16px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(148, 187, 255, 0.14);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .danger-btn {
+      background: linear-gradient(135deg, #be123c, #881337);
+      color: #fff;
+      border: 1px solid rgba(253, 164, 175, 0.35);
+      border-radius: 7px;
+      padding: 8px 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 13, 34, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--accent-cyan);
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      box-shadow: 0 6px 24px rgba(125, 211, 252, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 35;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmos-3d-stage" aria-hidden="true">
+    <div id="layer-nebula" class="parallax-layer" data-depth="0.22">
+      <canvas id="nebula-canvas"></canvas>
+    </div>
+    <div id="layer-deep-stars" class="parallax-layer" data-depth="0.55">
+      <canvas id="deep-stars-canvas"></canvas>
+    </div>
+    <div id="layer-fore-stars" class="parallax-layer" data-depth="1.15">
+      <canvas id="fore-stars-canvas"></canvas>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>Cosmic Genesis</h1>
+      <span class="prestige-pill" id="prestige-stat-val">×1.00 / ^1.000</span>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="main">宇宙・天体</button>
+      <button class="tab-btn" data-tab="upgrades">アップグレード</button>
+      <button class="tab-btn" data-tab="prestige">転生</button>
+      <button class="tab-btn" data-tab="settings">設定</button>
+    </nav>
+  </header>
+
+  <section id="tab-main" class="tab-panel active">
+    <div class="cc-layout">
+      <aside class="left-col">
+        <div class="currency-box">
+          <div class="currency-name">スターダスト</div>
+          <div class="currency-num" id="stardust-val">0</div>
+          <div class="sps-sub" id="sps-val">0 / 秒</div>
+        </div>
+
+        <div class="stage-badge" id="stage-label">現在の段階：宇宙の塵</div>
+
+        <div class="click-stage">
+          <canvas id="solar-stage-canvas" width="248" height="248"></canvas>
+          <button id="core-btn" class="core-btn">スターダストを<br>集める</button>
+        </div>
+
+        <div class="click-power-text" id="click-power-label">1クリック: +1</div>
+      </aside>
+
+      <main class="center-col">
+        <div class="section-box">
+          <h2 class="section-head"><span class="section-head-title">アップグレード</span></h2>
+          <div class="item-grid" id="evolution-list"></div>
+        </div>
+
+        <div class="section-box">
+          <h2 class="section-head">
+            <span class="section-head-title">太陽系の天体</span>
+            <div class="buy-mode-group" role="group" aria-label="惑星購入数">
+              <button type="button" class="buy-mode-btn active" data-buy-mode="1">1</button>
+              <button type="button" class="buy-mode-btn" data-buy-mode="10">10</button>
+              <button type="button" class="buy-mode-btn" data-buy-mode="max">MAX</button>
+            </div>
+          </h2>
+          <div class="item-grid" id="planet-list"></div>
+        </div>
+      </main>
+
+      <aside class="right-col">
+        <div class="mini-panel">
+          <h3 class="mini-title">宇宙ステータス</h3>
+          <div class="mini-stat" id="right-status">
+            超新星爆発回数: 0回<br>
+            ビッグバン回数: 0回<br>
+            周回最大: 0
+          </div>
+          <button class="quick-prestige-btn" id="quick-supernova-btn" disabled>
+            超新星爆発（転生タブへ）
+          </button>
+        </div>
+
+        <div class="mini-panel">
+          <h3 class="mini-title">宇宙ログ</h3>
+          <ul class="log-list" id="宇宙-log">
+            <li>無の空間からスターダストを集め始めた。</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-upgrades" class="tab-panel">
+    <div class="sub-wrap">
+      <div class="section-box">
+        <h2 class="section-head"><span class="section-head-title">永続アップグレード（この周回で有効）</span></h2>
+        <div class="item-grid" id="upgrade-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-prestige" class="tab-panel">
+    <div class="sub-wrap">
+      <div class="section-box">
+        <h2 class="section-head"><span class="section-head-title">第1段階の転生：超新星爆発（スーパーノヴァ）</span></h2>
+        <p class="item-desc">
+          条件：<strong>地球をレベル1以上</strong> かつ <strong>この周回の最大スターダストが 2,000,000 以上</strong>。<br>
+          進行状況（スターダスト・進化・惑星・アップグレード）をリセットし、稼いだスターダスト量に応じた永続の<strong>倍率（×）</strong>と<strong>指数（^）</strong>を得ます。
+        </p>
+        <p class="item-meta" id="supernova-preview">現在の周回ではまだ発動できません。</p>
+        <button id="supernova-btn" class="buy-btn prestige-btn" disabled>超新星爆発を起こす</button>
+      </div>
+
+      <div class="section-box">
+        <h2 class="section-head"><span class="section-head-title">第2段階の転生：ビッグバン</span></h2>
+        <p class="item-desc">
+          条件：<strong>海王星をレベル1以上</strong> かつ <strong>スターダストが 1e14 以上</strong>。<br>
+          宇宙そのものを再誕生させ、<strong>超新星爆発の回数とボーナスをリセット</strong>する代わりにビッグバン独自の倍率・指数ボーナスを得る上位の転生です。
+        </p>
+        <p class="item-meta" id="bigbang-preview">海王星と一定以上のスターダストが必要です。</p>
+        <button id="bigbang-btn" class="buy-btn bigbang-btn" disabled>ビッグバンを起こす</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="tab-panel">
+    <div class="sub-wrap">
+      <div class="section-box">
+        <h2 class="section-head"><span class="section-head-title">設定</span></h2>
+
+        <div class="setting-row">
+          <div>
+            <strong>数値の表記</strong>
+            <div class="item-desc">通常表記（K / M / B…）と科学的表記（1.23e6 など）を切り替えます</div>
+          </div>
+          <label>
+            <input type="checkbox" id="scientific-toggle" />
+            科学的表記を使う
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>BGM 音量</strong>
+            <div class="item-desc">宇宙をイメージした静かな環境音（画面クリック後から再生可能）</div>
+          </div>
+          <div>
+            <input type="range" id="bgm-volume" min="0" max="100" value="30" />
+            <span id="bgm-volume-val">30%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>効果音 音量</strong>
+            <div class="item-desc">クリック・購入・進化・転生時の音</div>
+          </div>
+          <div>
+            <input type="range" id="sfx-volume" min="0" max="100" value="50" />
+            <span id="sfx-volume-val">50%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>手動セーブ</strong>
+            <div class="item-desc">普段は5秒ごとに自動保存されます</div>
+          </div>
+          <button id="save-btn" class="tab-btn">今すぐ保存</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>データ初期化</strong>
+            <div class="item-desc">すべての進行状況と転生ボーナスを消去します</div>
+          </div>
+          <button id="reset-btn" class="danger-btn">データをリセット</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <script src="game.js"></script>
+  <script>
+    (function init3DCosmos() {
+      const nebCanvas = document.getElementById("nebula-canvas");
+      const deepCanvas = document.getElementById("deep-stars-canvas");
+      const foreCanvas = document.getElementById("fore-stars-canvas");
+      const layers = Array.from(document.querySelectorAll(".parallax-layer"));
+      if (!nebCanvas || !deepCanvas || !foreCanvas) return;
+
+      const nCtx = nebCanvas.getContext("2d");
+      const dCtx = deepCanvas.getContext("2d");
+      const fCtx = foreCanvas.getContext("2d");
+
+      let lw = 0;
+      let lh = 0;
+      let deepStars = [];
+      let foreStars = [];
+      let spikes = [];
+
+      let targetMx = 0;
+      let targetMy = 0;
+      let curMx = 0;
+      let curMy = 0;
+
+      window.addEventListener("mousemove", (e) => {
+        targetMx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+        targetMy = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      });
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return function () {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function warpPoint(x, y, w, h, seedIdx = 0) {
+        const nx = x / Math.max(1, w);
+        const ny = y / Math.max(1, h);
+        const vx = nx - 0.76;
+        const vy = ny - 0.27;
+        const dist = Math.hypot(vx, vy);
+        const swirl = Math.exp(-dist * dist * 14) * 0.22;
+
+        const wx =
+          Math.sin(ny * 6.2 + nx * 2.4 + seedIdx * 0.15) * 28 +
+          Math.cos(ny * 13.5 - nx * 5.0) * 10 -
+          vy * w * swirl;
+        const wy =
+          Math.cos(nx * 5.4 - ny * 3.1 + seedIdx * 0.12) * 24 +
+          Math.sin(nx * 11.2 + ny * 6.4) * 9 +
+          vx * h * swirl;
+        return { x: x + wx, y: y + wy };
+      }
+
+      function paintNebula() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        nebCanvas.width = Math.floor(lw * dpr);
+        nebCanvas.height = Math.floor(lh * dpr);
+        nCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        nCtx.clearRect(0, 0, lw, lh);
+
+        const rand = seededRandom(9272026);
+        const clouds = [
+          { cx: 0.74, cy: 0.24, r: Math.max(lw, lh) * 0.46, c0: "rgba(147, 51, 234, 0.23)", c1: "rgba(37, 99, 235, 0.14)" },
+          { cx: 0.56, cy: 0.44, r: Math.max(lw, lh) * 0.52, c0: "rgba(29, 78, 216, 0.25)", c1: "rgba(15, 23, 42, 0.08)" },
+          { cx: 0.26, cy: 0.58, r: Math.max(lw, lh) * 0.42, c0: "rgba(30, 64, 175, 0.18)", c1: "rgba(9, 13, 30, 0.05)" },
+          { cx: 0.84, cy: 0.72, r: Math.max(lw, lh) * 0.36, c0: "rgba(99, 102, 241, 0.16)", c1: "transparent" }
+        ];
+
+        for (const cl of clouds) {
+          const px = cl.cx * lw;
+          const py = cl.cy * lh;
+          const grad = nCtx.createRadialGradient(px, py, cl.r * 0.04, px, py, cl.r);
+          grad.addColorStop(0, cl.c0);
+          grad.addColorStop(0.55, cl.c1);
+          grad.addColorStop(1, "transparent");
+          nCtx.fillStyle = grad;
+          nCtx.fillRect(0, 0, lw, lh);
+        }
+
+        const palette = [
+          "rgba(59, 130, 246, 0.095)",
+          "rgba(96, 165, 250, 0.115)",
+          "rgba(168, 85, 247, 0.125)",
+          "rgba(192, 132, 252, 0.105)",
+          "rgba(125, 211, 252, 0.085)"
+        ];
+
+        for (let i = 0; i < 66; i++) {
+          const isUpperRight = i < 36;
+          const sx = (isUpperRight ? 0.36 + rand() * 0.66 : 0.04 + rand() * 0.86) * lw;
+          const sy = (isUpperRight ? -0.04 + rand() * 0.62 : 0.14 + rand() * 0.82) * lh;
+          const angle = isUpperRight ? -0.45 + (rand() - 0.5) * 1.4 : 0.2 + (rand() - 0.5) * 1.2;
+          const len = (180 + rand() * 340) * Math.min(1.35, lw / 1100);
+          const steps = 26;
+
+          nCtx.save();
+          nCtx.strokeStyle = palette[i % palette.length];
+          nCtx.lineWidth = 8 + rand() * 22;
+          nCtx.lineCap = "round";
+          nCtx.lineJoin = "round";
+          nCtx.filter = `blur(${(6 + rand() * 10).toFixed(1)}px)`;
+          nCtx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const rx = sx + Math.cos(angle) * len * t + Math.sin(t * Math.PI * 2 + i) * 32;
+            const ry = sy + Math.sin(angle) * len * t + Math.cos(t * Math.PI * 1.7 + i) * 26;
+            const wp = warpPoint(rx, ry, lw, lh, i);
+            if (s === 0) nCtx.moveTo(wp.x, wp.y);
+            else nCtx.lineTo(wp.x, wp.y);
+          }
+          nCtx.stroke();
+          nCtx.restore();
+        }
+      }
+
+      function rebuild() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = nebCanvas.getBoundingClientRect();
+        lw = Math.max(300, rect.width || window.innerWidth * 1.16);
+        lh = Math.max(300, rect.height || window.innerHeight * 1.16);
+
+        [deepCanvas, foreCanvas].forEach((c, idx) => {
+          c.width = Math.floor(lw * dpr);
+          c.height = Math.floor(lh * dpr);
+          const ctx = idx === 0 ? dCtx : fCtx;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+
+        paintNebula();
+
+        const rDeep = seededRandom(4102026);
+        deepStars = [];
+        for (let i = 0; i < 420; i++) {
+          deepStars.push({
+            x: rDeep() * lw,
+            y: rDeep() * lh,
+            r: 0.4 + rDeep() * 0.8,
+            alpha: 0.25 + rDeep() * 0.5,
+            speed: 0.0007 + rDeep() * 0.0018,
+            phase: rDeep() * Math.PI * 2
+          });
+        }
+
+        const rFore = seededRandom(8202026);
+        foreStars = [];
+        for (let i = 0; i < 210; i++) {
+          const tone = rFore();
+          let rgb = "255, 255, 255";
+          if (tone < 0.28) rgb = "186, 230, 253";
+          else if (tone < 0.45) rgb = "240, 171, 252";
+          else if (tone < 0.56) rgb = "254, 249, 195";
+          foreStars.push({
+            x: rFore() * lw,
+            y: rFore() * lh,
+            r: 0.9 + rFore() * 1.4,
+            alpha: 0.45 + rFore() * 0.52,
+            speed: 0.001 + rFore() * 0.0025,
+            phase: rFore() * Math.PI * 2,
+            rgb
+          });
+        }
+
+        spikes = [
+          { x: 0.445, y: 0.365, len: 42, core: 2.6, phase: 0.4 },
+          { x: 0.692, y: 0.695, len: 28, core: 2.1, phase: 2.2 },
+          { x: 0.845, y: 0.225, len: 22, core: 1.8, phase: 4.1 }
+        ];
+      }
+
+      function drawSpike(ctx, x, y, len, coreR, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const halo = ctx.createRadialGradient(x, y, 0, x, y, len * 0.48);
+        halo.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        halo.addColorStop(0.28, "rgba(186, 230, 253, 0.42)");
+        halo.addColorStop(1, "rgba(59, 130, 246, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(x, y, len * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        const gH = ctx.createLinearGradient(x - len, y, x + len, y);
+        gH.addColorStop(0, "transparent");
+        gH.addColorStop(0.5, "#ffffff");
+        gH.addColorStop(1, "transparent");
+        ctx.strokeStyle = gH;
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(x - len, y);
+        ctx.lineTo(x + len, y);
+        ctx.stroke();
+
+        const vLen = len * 1.24;
+        const gV = ctx.createLinearGradient(x, y - vLen, x, y + vLen);
+        gV.addColorStop(0, "transparent");
+        gV.addColorStop(0.5, "#ffffff");
+        gV.addColorStop(1, "transparent");
+        ctx.strokeStyle = gV;
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(x, y - vLen);
+        ctx.lineTo(x, y + vLen);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x, y, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function frame(now) {
+        const driftX = Math.sin(now * 0.00022) * 0.25;
+        const driftY = Math.cos(now * 0.00018) * 0.2;
+        curMx += ((targetMx + driftX) - curMx) * 0.06;
+        curMy += ((targetMy + driftY) - curMy) * 0.06;
+
+        for (const layer of layers) {
+          const depth = parseFloat(layer.dataset.depth || "0.5");
+          const tx = -curMx * 18 * depth;
+          const ty = -curMy * 14 * depth;
+          const rotY = curMx * 1.6 * depth;
+          const rotX = -curMy * 1.4 * depth;
+          layer.style.transform =
+            `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        }
+
+        dCtx.clearRect(0, 0, lw, lh);
+        for (const s of deepStars) {
+          const tw = 0.75 + 0.25 * Math.sin(now * s.speed + s.phase);
+          dCtx.fillStyle = `rgba(219, 234, 254, ${(s.alpha * tw).toFixed(3)})`;
+          dCtx.beginPath();
+          dCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+
+        fCtx.clearRect(0, 0, lw, lh);
+        for (const s of foreStars) {
+          const tw = 0.76 + 0.24 * Math.sin(now * s.speed + s.phase);
+          fCtx.fillStyle = `rgba(${s.rgb}, ${(s.alpha * tw).toFixed(3)})`;
+          fCtx.beginPath();
+          fCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fCtx.fill();
+        }
+
+        for (const sp of spikes) {
+          const pulse = 0.86 + 0.14 * Math.sin(now * 0.0018 + sp.phase);
+          drawSpike(fCtx, sp.x * lw, sp.y * lh, sp.len * pulse, sp.core, 0.92 * pulse);
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      rebuild();
+      window.addEventListener("resize", rebuild);
+      requestAnimationFrame(frame);
+    })();
+
+    (function initCentralSolarStage() {
+      const canvas = document.getElementById("solar-stage-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const PLANET_VISUALS = [
+        { id: "mercury", radius: 4.2, orbit: 84, speed: 0.0019, color: "#cbd5e1", shadow: "#475569" },
+        { id: "venus", radius: 5.5, orbit: 93, speed: 0.0014, color: "#fde68a", shadow: "#b45309" },
+        { id: "earth", radius: 6.0, orbit: 102, speed: 0.0011, color: "#38bdf8", shadow: "#1d4ed8", ring: false },
+        { id: "mars", radius: 4.8, orbit: 110, speed: 0.0009, color: "#fb7185", shadow: "#9f1239" },
+        { id: "jupiter", radius: 8.2, orbit: 118, speed: 0.00065, color: "#fdba74", shadow: "#9a3412" },
+        { id: "saturn", radius: 7.0, orbit: 123, speed: 0.0005, color: "#fef08a", shadow: "#a16207", ring: true }
+      ];
+
+      function drawSphere(x, y, r, lightCol, midCol, darkCol, glowCol) {
+        if (glowCol) {
+          const g = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.2);
+          g.addColorStop(0, glowCol);
+          g.addColorStop(1, "transparent");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+        grad.addColorStop(0, lightCol);
+        grad.addColorStop(0.55, midCol);
+        grad.addColorStop(1, darkCol);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function renderStage(now) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        ctx.clearRect(0, 0, w, h);
+
+        const stg = typeof state !== "undefined" ? (state.stage || 0) : 0;
+        const hasSun = stg >= 3 || (typeof state !== "undefined" && !!state.upgrades?.evo_sun);
+
+        if (hasSun) {
+          const coronaR = 88 + Math.sin(now * 0.004) * 5;
+          const corona = ctx.createRadialGradient(cx, cy, 56, cx, cy, coronaR);
+          corona.addColorStop(0, "rgba(254, 240, 138, 0.52)");
+          corona.addColorStop(0.5, "rgba(251, 146, 60, 0.24)");
+          corona.addColorStop(1, "transparent");
+          ctx.fillStyle = corona;
+          ctx.beginPath();
+          ctx.arc(cx, cy, coronaR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(now * 0.00025);
+          for (let ray = 0; ray < 8; ray++) {
+            ctx.rotate(Math.PI / 4);
+            const rGrad = ctx.createLinearGradient(0, 0, 0, -118);
+            rGrad.addColorStop(0, "rgba(254, 240, 138, 0.36)");
+            rGrad.addColorStop(1, "transparent");
+            ctx.strokeStyle = rGrad;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -74);
+            ctx.lineTo(0, -118);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else if (stg >= 2) {
+          const protoGlow = ctx.createRadialGradient(cx, cy, 62, cx, cy, 98);
+          protoGlow.addColorStop(0, "rgba(251, 146, 60, 0.36)");
+          protoGlow.addColorStop(1, "transparent");
+          ctx.fillStyle = protoGlow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 98, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (typeof state !== "undefined" && state.gens) {
+          for (let i = 0; i < PLANET_VISUALS.length; i++) {
+            const pv = PLANET_VISUALS[i];
+            const lv = state.gens[pv.id] || 0;
+            if (lv <= 0 && !hasSun) continue;
+
+            ctx.save();
+            ctx.strokeStyle = lv > 0 ? "rgba(186, 230, 253, 0.22)" : "rgba(148, 163, 184, 0.08)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, pv.orbit, pv.orbit * 0.42, -0.18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            if (lv > 0) {
+              const ang = now * pv.speed + i * 1.3;
+              const cosA = Math.cos(ang);
+              const sinA = Math.sin(ang);
+              const tilt = -0.18;
+              const rawX = cosA * pv.orbit;
+              const rawY = sinA * pv.orbit * 0.42;
+              const px = cx + rawX * Math.cos(tilt) - rawY * Math.sin(tilt);
+              const py = cy + rawX * Math.sin(tilt) + rawY * Math.cos(tilt);
+
+              const depthScale = 0.78 + ((sinA + 1) * 0.5) * 0.38;
+              const pr = (pv.radius + Math.min(4, Math.log2(lv + 1))) * depthScale;
+
+              if (pv.ring) {
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(-0.35);
+                ctx.strokeStyle = "rgba(254, 240, 138, 0.65)";
+                ctx.lineWidth = 1.8 * depthScale;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, pr * 1.9, pr * 0.55, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+              }
+
+              drawSphere(px, py, pr, "#ffffff", pv.color, pv.shadow, null);
+            }
+          }
+        }
+
+        requestAnimationFrame(renderStage);
+      }
+
+      requestAnimationFrame(renderStage);
+    })();
+
+    (function enhanceCookieClickerFeel() {
+      const coreBtn = document.getElementById("core-btn");
+      const logList = document.getElementById("宇宙-log");
+      const rightStatus = document.getElementById("right-status");
+      const quickSnBtn = document.getElementById("quick-supernova-btn");
+      const snBtn = document.getElementById("supernova-btn");
+
+      function addLog(text) {
+        if (!logList) return;
+        const li = document.createElement("li");
+        li.textContent = text;
+        logList.prepend(li);
+        while (logList.children.length > 15) {
+          logList.removeChild(logList.lastChild);
+        }
+      }
+
+      if (coreBtn) {
+        coreBtn.addEventListener("click", (e) => {
+          const powerLabel = document.getElementById("click-power-label")?.textContent || "";
+          const match = powerLabel.match(/\+(.+)$/);
+          const gainText = match ? `+${match[1]}` : "+1";
+
+          const pop = document.createElement("div");
+          pop.className = "float-gain";
+          pop.textContent = gainText;
+          const x = e.clientX || (coreBtn.getBoundingClientRect().left + 73);
+          const y = e.clientY || (coreBtn.getBoundingClientRect().top + 73);
+          pop.style.left = `${x}px`;
+          pop.style.top = `${y}px`;
+          document.body.appendChild(pop);
+          setTimeout(() => pop.remove(), 720);
+        });
+      }
+
+      if (quickSnBtn && snBtn) {
+        quickSnBtn.addEventListener("click", () => {
+          document.querySelector('.tab-btn[data-tab="prestige"]')?.click();
+        });
+      }
+
+      let lastStageText = document.getElementById("stage-label")?.textContent || "";
+      setInterval(() => {
+        const curStageText = document.getElementById("stage-label")?.textContent || "";
+        if (curStageText && curStageText !== lastStageText) {
+          lastStageText = curStageText;
+          addLog(`${curStageText} に到達！`);
+        }
+        if (quickSnBtn && snBtn) {
+          quickSnBtn.disabled = snBtn.disabled;
+          quickSnBtn.textContent = snBtn.disabled
+            ? "超新星爆発（条件未達成）"
+            : "★ 超新星爆発が可能！（転生へ）";
+        }
+        if (rightStatus && typeof state !== "undefined" && typeof formatNum === "function") {
+          rightStatus.innerHTML =
+            `超新星爆発回数: ${state.supernovaCount || 0}回<br>` +
+            `ビッグバン回数: ${state.bigBangCount || 0}回<br>` +
+            `周回最大: ${formatNum(state.maxRunStardust || 0)}`;
+        }
+      }, 250);
+    })();
+  </script>
+</body>
+</html>
